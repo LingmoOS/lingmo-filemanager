@@ -382,7 +382,10 @@ void WidgetLayer::showWidgetMenu(DesktopWidget* widget,ui::PointF windowPosition
     if(!m_window)return;
     m_menu=std::make_unique<ui::Menu>();auto* menu=m_menu.get();
     menu->addItem(tr("Remove Widget"),[this,widget]{removeWidgetDeferred(widget);});
-    if(widget->configurable())menu->addItem(tr("Widget Settings…"),[widget]{widget->configure();});
+    if(widget->configurable()){
+        auto alive=widget->alive();
+        menu->addItem(tr("Widget Settings…"),[widget,alive]{if(*alive)widget->configure();});
+    }
     auto* sizes=menu->addSubmenu(tr("Widget Size"));
     for(auto size:{WidgetSize::Small,WidgetSize::Medium,WidgetSize::Large}){
         const char* label=size==WidgetSize::Small?tr("Small"):size==WidgetSize::Medium?tr("Medium"):tr("Large");

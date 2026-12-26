@@ -222,3 +222,25 @@ TEST_F(WidgetLayerTest, TheGalleryDrawsOverTheDesktop)
     EXPECT_EQ(layer->widgets().size(), 1u);
     window.grab();
 }
+
+TEST_F(WidgetLayerTest, ConfigureOpensTheSettingsDialog)
+{
+    layer->addWidget(fm::WidgetKind::Launcher);
+    ASSERT_EQ(layer->widgets().size(), 1u);
+    auto* widget = layer->widgets().front();
+    EXPECT_TRUE(widget->configurable());
+    widget->configure();
+    window.grab();
+}
+
+TEST_F(WidgetLayerTest, ConfigureDoesNotCrashAfterRemoval)
+{
+    layer->addWidget(fm::WidgetKind::Launcher);
+    ASSERT_EQ(layer->widgets().size(), 1u);
+    auto* widget = layer->widgets().front();
+    widget->configure();
+    // The card goes away while its settings dialog is open; the deferred
+    // Save must not touch the dead card.
+    layer->removeWidget(widget);
+    window.grab();
+}

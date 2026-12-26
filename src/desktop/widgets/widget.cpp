@@ -102,7 +102,16 @@ DesktopWidget::DesktopWidget(WidgetLayer& layer, WidgetKind kind, WidgetSize siz
     }
 }
 
-DesktopWidget::~DesktopWidget() = default;
+DesktopWidget::~DesktopWidget()
+{
+    // Guard every deferred callback against a widget that has gone away: the
+    // settings dialog's Save runs after the card can be removed, and it must
+    // not touch a dead card. Closing the dialog here also routes its window
+    // through the deferred release, never a raw delete of a shown window.
+    *m_alive = false;
+    if (m_configDialog)
+        m_configDialog->close();
+}
 
 bool DesktopWidget::configurable() const
 {
@@ -113,7 +122,11 @@ void DesktopWidget::configure()
     auto tr=[](const char* text){return Lingmo::I18n::dtr("lingmo-filemanager",text);};
     if(!window() || !configurable())return;
     if(m_configDialog && m_configDialog->window()){m_configDialog->show();return;}
-    m_configDialog=std::make_unique<ui::DialogWindow>(window(),tr("Widget Settings"),420);
+    // The desktop is a trusted window on its own Wayland connection: it cannot
+    // be the transient parent of a dialog on the application's connection, so
+    // the dialog opens parentless, like the desktop's delete/empty-trash
+    // confirmations (which also pass a null parent).
+    m_configDialog=std::make_unique<ui::DialogWindow>(nullptr,tr("Widget Settings"),420);
     auto* column=m_configDialog->setContent<ui::Column>();column->setMargins({16,16,16,16});column->setSpacing(10);
     base::Settings settings(fm::settingsFile());
     std::vector<std::pair<std::string,ui::TextField*>> fields;
@@ -131,7 +144,9 @@ void DesktopWidget::configure()
     } else field("Launcher/Pins",tr("Application IDs, separated by commas"),"lingmo-filemanager,lingmo-settings,lingmo-terminal");
     auto* error=column->addChild<ui::Label>();error->setWrap(true);error->setLayoutHints({.fillWidth=true});error->setColor(ui::accent::red);
     auto* save=column->addChild<ui::DialogButton>(tr("Save"),true);
-    save->onClicked=[this,fields,error]{
+    auto alive=m_alive;
+    save->onClicked=[this,alive,fields,error]{
+        if(!*alive)return;
         if(m_kind==WidgetKind::WorldClock)for(const auto& [key,field]:fields)if(!field->text().empty()&&!worldClockTime(field->text(),std::time(nullptr)).valid){error->setText(Lingmo::I18n::tr("Enter a valid IANA time zone."));return;}
         if(m_kind==WidgetKind::Countdown){
             const auto value=fields[1].second->text();int year=0,month=0,day=0;char extra;
