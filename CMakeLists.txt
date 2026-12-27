@@ -181,6 +181,7 @@ add_library(fm-ui STATIC
     src/desktop/widgets/systemwidget.cpp
     src/desktop/widgets/worldclockwidget.cpp
     src/desktop/widgets/countdownwidget.cpp
+    src/desktop/widgets/countdown_config.cpp
     src/desktop/widgets/networkspeedwidget.cpp
     src/desktop/widgets/todowidget.cpp
     src/desktop/widgets/launcherwidget.cpp
