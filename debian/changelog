@@ -1,3 +1,12 @@
+lingmo-filemanager (5.6.3+lingmo5u1) unstable; urgency=medium
+
+  * Desktop: free a dragged widget catalogue payload after the current event
+    loop turn. The drop arrives on the desktop window's trusted connection
+    while the source ends on the application connection, so the drop may
+    still be reading the payload when the source hears the drag ended.
+
+ -- Lingmo OS Team <team@lingmo.org>  Tue, 29 Dec 2026 02:55:00 +0800
+
 lingmo-filemanager (5.6.2+lingmo5u1) unstable; urgency=medium
 
   * Desktop: give the widget gallery window the panel as its body shape so

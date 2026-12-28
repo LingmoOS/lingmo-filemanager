@@ -5,6 +5,7 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include "base/event_loop.h"
 #include "base/i18n.h"
 #include "ui/button.h"
 #include "ui/icon.h"
@@ -323,7 +324,14 @@ void WidgetGallery::beginDrag(WidgetKind kind, WidgetSize size, ui::PointF windo
     source.actions = ui::CopyAction;
     source.context = payload;
     source.onEnded = [this, payload](ui::DropAction, bool) {
-        delete payload;
+        // The target's drop and the source's end arrive on different Wayland
+        // connections of this application (the desktop window is on the
+        // trusted one), so the drop may still be reading the payload: free it
+        // after the events being handled now.
+        if (base::EventLoop* loop = base::EventLoop::current())
+            loop->post([payload] { delete payload; });
+        else
+            delete payload;
         if (onDragEnded)
             onDragEnded();
     };
